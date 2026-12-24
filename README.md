@@ -45,8 +45,9 @@ this pattern; the data dictionary does not say when the field is updated.
   under-predicts mean severity by 5 to 7 points; the other two stay within about 2. In the
   recovery cohorts the order reverses: the segment table is closer, and the others
   over-predict by up to 8 points.
-- **Large loans are under-reserved in the downturn.** For 2006–2008, every segment, logit and
-  boosting model predicts less currency loss than was realised (ratio 0.86–0.95).
+- **Currency loss is under-predicted in the downturn.** For 2006–2008 all four models fall
+  short of the realised loss amount (ratio 0.86–0.99), including those whose mean severity
+  is about right. Errors are therefore larger on larger loans.
 - **My choice would be the fractional logit:** explainable, close to unbiased in the
   downturn, and erring high in the recovery. That is a judgement about which error costs
   more, not a score it wins outright.
