@@ -1,0 +1,7 @@
+lgd:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('LGD_DB', 'lgd.duckdb') }}"
+      threads: 4

@@ -1,0 +1,12 @@
+name: lgd
+version: "1.0"
+profile: lgd
+model-paths: ["models"]
+test-paths: ["tests"]
+flags:
+  send_anonymous_usage_stats: false
+vars:
+  raw_glob: "data/raw/FOIA_7a_*.csv"
+models:
+  lgd:
+    +materialized: table

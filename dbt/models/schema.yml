@@ -1,0 +1,40 @@
+version: 2
+models:
+  - name: stg_loans
+    columns:
+      - name: loan_key
+        data_tests: [unique, not_null]
+      - name: loan_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [paid_in_full, charged_off, cancelled, undisbursed, undisclosed]
+      - name: approval_date
+        data_tests: [not_null]
+  - name: fct_defaults
+    columns:
+      - name: loan_key
+        data_tests: [unique, not_null]
+      - name: severity
+        data_tests: [not_null]
+  - name: mart_vintage
+    columns:
+      - name: approval_fy
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: severity_is_capped_and_unusable_rows_are_dropped
+    model: fct_defaults
+    given:
+      - input: ref('int_loan_features')
+        rows:
+          - {loan_key: 1, is_default: true, approval_date: '2005-01-15', charge_off_date: '2007-01-20', charge_off_amount: 50, gross_approval: 100}
+          - {loan_key: 2, is_default: true, approval_date: '2005-01-15', charge_off_date: '2006-01-15', charge_off_amount: 130, gross_approval: 100}
+          - {loan_key: 3, is_default: true, approval_date: '2005-01-15', charge_off_date: null, charge_off_amount: 50, gross_approval: 100}
+          - {loan_key: 4, is_default: true, approval_date: '2005-01-15', charge_off_date: '2006-01-15', charge_off_amount: 0, gross_approval: 100}
+          - {loan_key: 5, is_default: false, approval_date: '2005-01-15', charge_off_date: null, charge_off_amount: 0, gross_approval: 100}
+    expect:
+      rows:
+        - {loan_key: 1, severity: 0.5, severity_capped: false, months_to_charge_off: 24}
+        - {loan_key: 2, severity: 1.0, severity_capped: true, months_to_charge_off: 12}
