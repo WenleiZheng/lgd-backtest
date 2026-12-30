@@ -1,10 +1,10 @@
 # lgd-backtest
 
-Out-of-time backtest of loss-severity models on 1.57 million US small-business loans
-(SBA 7(a), approved fiscal years 1991–2019), built with dbt + DuckDB and Python.
+Out-of-time backtest of loss-severity models (how much of a defaulted loan is lost) on 1.57 million US
+small-business loans (SBA 7(a), approved fiscal years 1991–2019), built with dbt + DuckDB and Python.
 
-**The headline result is a leakage finding.** The published loan term looks like the
-strongest predictor. It is rewritten for loans that end in charge-off, so it encodes the outcome.
+**The headline result is a leakage finding.** The published loan term looks like a very strong
+predictor. It appears to be rewritten for loans that end in charge-off, so it encodes the outcome.
 
 ## The term field
 
@@ -32,25 +32,26 @@ this pattern; the data dictionary does not say when the field is updated.
 
 111,179 defaulted loans, twelve test cohorts (FY2006–FY2017).
 
-| model | RMSE | bias | Spearman | predicted / realised loss |
-|---|---|---|---|---|
-| portfolio mean | 0.261 | −0.089 | −0.14 | 1.07 |
-| segment table (revolver × size × collateral) | 0.228 | −0.042 | 0.39 | 0.94 |
-| fractional logit | 0.226 | +0.013 | 0.37 | 0.97 |
-| gradient boosting | 0.227 | +0.017 | 0.38 | 0.96 |
+| model | RMSE | MAE | bias | Spearman | predicted / realised loss |
+|---|---|---|---|---|---|
+| portfolio mean | 0.261 | 0.228 | −0.089 | −0.14 | 1.07 |
+| segment table (revolver × size × collateral) | 0.228 | 0.187 | −0.042 | 0.39 | 0.94 |
+| fractional logit | 0.226 | 0.173 | +0.013 | 0.37 | 0.97 |
+| gradient boosting | 0.227 | 0.171 | +0.017 | 0.38 | 0.96 |
 
-- **Complexity does not buy accuracy.** Both models beat the segment table on RMSE in only
-  4 of 12 cohorts.
-- **It does change where the errors are.** In the 2006–2008 cohorts the segment table
-  under-predicts mean severity by 5 to 7 points; the other two stay within about 2. In the
-  recovery cohorts the order reverses: the segment table is closer, and the others
-  over-predict by up to 8 points.
-- **Currency loss is under-predicted in the downturn.** For 2006–2008 all four models fall
-  short of the realised loss amount (ratio 0.86–0.99), including those whose mean severity
-  is about right. Errors are therefore larger on larger loans.
-- **My choice would be the fractional logit:** explainable, close to unbiased in the
-  downturn, and erring high in the recovery. That is a judgement about which error costs
-  more, not a score it wins outright.
+The portfolio mean is constant within a cohort; its pooled Spearman reflects only differences between cohorts.
+
+- **Complexity buys little, and not consistently.** Both models beat the segment table on RMSE in only
+  4 of 12 cohorts. Their pooled MAE is clearly better (0.17 against 0.19), but that comes mostly from the
+  2006–2008 cohorts, which hold 71% of the test loans; on MAE they win 6 (logit) and 7 (boosting) of 12.
+- **It does change where the errors are.** In 2006–2008 the segment table under-predicts mean severity by
+  5 to 7 points; the other two stay within about 2. In the recovery cohorts the order reverses: the segment
+  table is closer, and the others over-predict by up to 8 points.
+- **Currency loss is under-predicted in the downturn.** For 2006–2008 all four models fall short of the
+  realised loss amount (ratio 0.86–0.99), including those whose mean severity is about right, so the
+  shortfall sits in the larger loans.
+- **My choice would be the fractional logit:** explainable, close to unbiased in the downturn, and erring
+  high in the recovery. That is a judgement about which error costs more, not a score it wins outright.
 
 ![severity by cohort](reports/figures/severity_by_cohort.png)
 
@@ -58,11 +59,9 @@ Full tables: [reports/results.md](reports/results.md) (generated, not hand-writt
 
 ## Method
 
-```
-SBA CSV ─► stg_loans ─► int_loan_features ─► fct_defaults ─► rolling-origin backtest ─► report
-            names and      outcome + features    severity
-            addresses      known at approval
-            never read
+```mermaid
+flowchart LR
+    C[SBA CSV] --> S[stg_loans<br>names and addresses<br>not selected] --> F[int_loan_features<br>known at approval] --> D[fct_defaults<br>severity] --> B[rolling-origin backtest] --> R[report]
 ```
 
 - **Target:** gross charge-off / approved amount, capped at 1 (2.7% of defaults are capped).
@@ -88,7 +87,7 @@ SBA CSV ─► stg_loans ─► int_loan_features ─► fct_defaults ─► rol
 
 ```sh
 make data     # download about 700 MB and verify checksums
-make build    # dbt models, data tests, unit test
+make build    # dbt models, data tests, unit test (a few minutes)
 make report   # backtest, tables, figures
 make test     # lint and pytest
 make smoke    # whole pipeline on synthetic data, no download (what CI runs)

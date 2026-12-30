@@ -35,11 +35,11 @@ def pooled(preds: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def cohort_wins(metrics: pd.DataFrame, a: str, b: str) -> str:
-    wide = metrics.pivot(index="test_fy", columns="model", values="rmse")
+def cohort_wins(metrics: pd.DataFrame, a: str, b: str, metric: str = "rmse") -> str:
+    wide = metrics.pivot(index="test_fy", columns="model", values=metric)
     gain = wide[b] - wide[a]
-    return (f"`{a}` beats `{b}` in {(gain > 0).sum()} of {len(gain)} cohorts "
-            f"(RMSE gain: median {gain.median():.4f}, worst {gain.min():.4f}, best {gain.max():.4f}).")
+    return (f"`{a}` beats `{b}` on {metric.upper()} in {(gain > 0).sum()} of {len(gain)} cohorts "
+            f"(gain: median {gain.median():.4f}, worst {gain.min():.4f}, best {gain.max():.4f}).")
 
 
 def figures(metrics, preds, defaults, vintage, out: Path):
@@ -122,6 +122,8 @@ def main():
         cohort_wins(metrics, "gradient_boosting", "segment_table"), "",
         cohort_wins(metrics, "fractional_logit", "segment_table"), "",
         cohort_wins(metrics, "segment_table", "portfolio_mean"), "",
+        cohort_wins(metrics, "gradient_boosting", "segment_table", "mae"), "",
+        cohort_wins(metrics, "fractional_logit", "segment_table", "mae"), "",
         "## Leakage demonstration: same models with the rewritten term (do not use)", "", md(pooled(leaky_preds)), "",
     ]
     for name in ORDER:
