@@ -6,6 +6,17 @@ small-business loans (SBA 7(a), approved fiscal years 1991–2019), built with d
 **The headline result is a leakage finding.** The published loan term looks like a very strong
 predictor. It appears to be rewritten for loans that end in charge-off, so it encodes the outcome.
 
+![Share of loan terms that are not whole years, charged off against paid in full](reports/figures/term_leak.png)
+
+## In 30 seconds
+
+| | |
+|---|---|
+| **Problem** | How much of a defaulted small-business loan is lost, using only what is known at approval? |
+| **Approach** | Out-of-time backtest on 1.57M public SBA loans, with dbt, DuckDB and Python. |
+| **Finding** | The loan term leaks the outcome. Without it, the models are no more accurate overall than a segment table, but err differently in a downturn. |
+| **Limit** | Charge-off severity, not a Basel workout LGD. The leak is inferred from the pattern. |
+
 ## The term field
 
 A contract term is usually a whole number of years. Share of loans where it is not:
@@ -69,6 +80,13 @@ flowchart LR
   date; score the loans approved in the next fiscal year.
 - **No tuning on test data.** Hyperparameters are fixed in `src/lgd/models.py`. The segment
   keys were changed once, after the leak was found, to remove the term band.
+
+## Design decisions
+
+- **Out-of-time, not random split.** At each cut-off the models see only charge-offs booked by then.
+- **The leak is guarded by a test**, so the term cannot come back into the headline models unnoticed.
+- **A segment table is the benchmark to beat**, being the simplest thing a risk team could explain.
+- **The report is generated**, so the numbers in `reports/` are not typed by hand.
 
 ## What this is not
 
