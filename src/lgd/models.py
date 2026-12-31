@@ -11,13 +11,15 @@ from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder
 
 CATEGORICAL = [
     "size_band", "sector", "business_type", "business_age_group",
-    "processing_method", "revolver_flag", "collateral_flag", "project_state",
+    "processing_method", "project_state",
 ]
 NUMERIC = ["log_amount", "guarantee_share"]
-# The published term is rewritten after charge-off (see README), so it is not an
-# origination feature. It is kept here only to measure what using it would fake.
-LEAKY_CATEGORICAL, LEAKY_NUMERIC = ["term_band"], ["term_months"]
-SEGMENT_KEYS = ["revolver_flag", "size_band", "collateral_flag"]
+# These fields appear to be rewritten after charge-off (see README), so they are not
+# origination features. They are kept here only to measure what using them would fake.
+LEAKY_CATEGORICAL = ["term_band", "revolver_flag", "collateral_flag"]
+LEAKY_NUMERIC = ["term_months"]
+# The strongest of the simple tables compared, so the benchmark is not an easy one.
+SEGMENT_KEYS = ["size_band", "processing_method"]
 
 
 def add_numeric(df: pd.DataFrame) -> pd.DataFrame:

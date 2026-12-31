@@ -47,8 +47,8 @@ def run(defaults: pd.DataFrame, cutoffs, models=all_models, min_train=MIN_TRAIN,
     return pd.DataFrame(rows), pd.concat(preds, ignore_index=True)
 
 
-def with_leaked_term():
-    """Demonstration only: what the scores look like if the rewritten term is used."""
+def with_leaked_fields():
+    """Demonstration only: what the scores look like if the rewritten fields are used."""
     logit = FractionalLogit(LEAKY_CATEGORICAL, LEAKY_NUMERIC)
     boost = GradientBoosting(LEAKY_CATEGORICAL, LEAKY_NUMERIC)
     logit.name, boost.name = "fractional_logit_leaky", "gradient_boosting_leaky"

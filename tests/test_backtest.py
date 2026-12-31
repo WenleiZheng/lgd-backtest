@@ -32,11 +32,13 @@ def test_training_only_uses_charge_offs_known_at_the_cut_off():
     assert not set(train["loan_key"]) & set(test["loan_key"])
 
 
-def test_headline_models_never_see_the_rewritten_term():
-    features = models.CATEGORICAL + models.NUMERIC + models.SEGMENT_KEYS
-    assert not [f for f in features if "term" in f]
+def test_headline_models_never_see_a_rewritten_field():
+    used = set(models.CATEGORICAL + models.NUMERIC + models.SEGMENT_KEYS)
     for model in models.all_models():
-        assert not [f for f in getattr(model, "cats", []) + getattr(model, "nums", []) if "term" in f]
+        used |= set(getattr(model, "cats", []) + getattr(model, "nums", []) + getattr(model, "keys", []))
+    assert not used & set(models.LEAKY_CATEGORICAL + models.LEAKY_NUMERIC)
+    assert {"term_months", "revolver_flag", "collateral_flag"} <= set(
+        models.LEAKY_CATEGORICAL + models.LEAKY_NUMERIC)
 
 
 @pytest.mark.parametrize("model", models.all_models(), ids=lambda m: m.name)

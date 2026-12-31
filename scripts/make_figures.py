@@ -40,7 +40,7 @@ def main():
     ax.set_xticks(range(len(cohorts)), [f"from {c}" for c in cohorts])
     ax.set_ylabel("loan term is not a whole number of years (%)")
     ax.set_ylim(0, 115)
-    ax.set_title("The leak: the 'loan term' already knows the outcome", loc="left",
+    ax.set_title("One leak of three: the 'loan term' already knows the outcome", loc="left",
                  fontsize=12, fontweight="bold")
     ax.legend(frameon=False, ncols=2, loc="upper left")
     ax.spines[["top", "right"]].set_visible(False)

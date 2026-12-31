@@ -94,6 +94,19 @@ def term_audit(con) -> pd.DataFrame:
         group by 1 order by 1""").df()
 
 
+def flag_audit(con) -> pd.DataFrame:
+    """Revolver and collateral flags by outcome: before 2005 they nearly determine default."""
+    return con.execute("""
+        select approval_fy // 5 * 5 as cohorts_from,
+               avg((collateral_flag = 'Y')::int) filter (where is_default) as collateral_charged_off,
+               avg((collateral_flag = 'Y')::int) filter (where not is_default) as collateral_paid,
+               avg((revolver_flag = 'Y')::int) filter (where is_default) as revolver_charged_off,
+               avg((revolver_flag = 'Y')::int) filter (where not is_default) as revolver_paid
+        from int_loan_features
+        where is_resolved and approval_fy between 1995 and 2019
+        group by 1 order by 1""").df()
+
+
 def main():
     # later cohorts contain processing methods that did not exist at the cut-off
     warnings.filterwarnings("ignore", message="Found unknown categories")
@@ -107,7 +120,7 @@ def main():
     cutoffs = range(2005, 2017)
 
     metrics, preds = backtest.run(defaults, cutoffs, **limits)
-    _, leaky_preds = backtest.run(defaults, cutoffs, models=backtest.with_leaked_term, **limits)
+    _, leaky_preds = backtest.run(defaults, cutoffs, models=backtest.with_leaked_fields, **limits)
 
     figures(metrics, preds, defaults, vintage, out / "figures")
     cols = ["test_fy", "n", "n_train", "actual_mean", "predicted_mean", "bias", "rmse",
@@ -124,7 +137,8 @@ def main():
         cohort_wins(metrics, "segment_table", "portfolio_mean"), "",
         cohort_wins(metrics, "gradient_boosting", "segment_table", "mae"), "",
         cohort_wins(metrics, "fractional_logit", "segment_table", "mae"), "",
-        "## Leakage demonstration: same models with the rewritten term (do not use)", "", md(pooled(leaky_preds)), "",
+        "## Flag audit: share marked Y, by outcome", "", md(flag_audit(con)), "",
+        "## Leakage demonstration: same models with the rewritten fields (do not use)", "", md(pooled(leaky_preds)), "",
     ]
     for name in ORDER:
         parts += [f"## By cohort: {name}", "", md(metrics[metrics["model"] == name][cols]), ""]
